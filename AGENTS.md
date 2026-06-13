@@ -47,3 +47,12 @@ If you need a skill and don't have the plugin installed, clone the repo and read
 - [Hook Development](.claude/docs/hooks.md) — checklist for creating new hooks (docs, tests, JSDoc)
 - [Workflow & Process](.claude/docs/workflow.md) — when to plan, when to fix autonomously, verification, self-improvement loop, this should be your default mindset when working on any task
 - [Git & PRs](.claude/docs/git.md) — worktree workflow, branching, creating PRs
+
+## Cursor Cloud specific instructions
+
+Environment is **pnpm + Nx** (`pnpm@10.33.4`, Node 22, both preinstalled). Standard commands are already defined in root `package.json`: `pnpm lint` (oxlint), `pnpm test` (Nx unit tests), `pnpm build` (builds all `packages/**`), `pnpm dev` (watch-build packages). Lint currently reports thousands of warnings but **0 errors** — that is expected, not a regression.
+
+- **`pnpm install` fails on the `prepare` (lefthook) step here.** Cursor sets a custom git `core.hooksPath`, so `lefthook install` aborts with a non-zero exit even though all dependencies install fine. Do **not** run `lefthook install --reset-hooks-path`/`--force` (that would clobber Cursor's agent hooks). The startup update script avoids this by running `pnpm install --config.ignore-scripts=true` and then `pnpm rebuild better-sqlite3` (the only entry in `pnpm-workspace.yaml` `onlyBuiltDependencies`). If you re-run install manually, use that form to get a clean exit.
+- **Demos need an LLM API key to actually respond.** The chat UI loads and the runtime mounts without one, but sending a message fails with `OpenAI API key is missing` (surfaced in `packages/core/src/core/run-handler.ts`). Set `OPENAI_API_KEY` (preferred) — `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY` are fallbacks (see the demo's `route.ts` `determineModel`).
+- **Quickest end-to-end app: the React demo.** `pnpm demo:react` runs a self-contained Next.js app (frontend + Hono runtime + `BuiltInAgent`) on **port 3000**. Verify the runtime independently of the LLM at `http://localhost:3000/api/copilotkit/info` (returns agent metadata; note `/api/copilotkit` root returns 404 by design). Other framework demos: `pnpm demo:vue`, `pnpm demo:angular` (Angular also starts a separate Hono `demo-server`).
+- Next.js rewrites `examples/v2/react/demo/tsconfig.json` on first dev start; leave that change uncommitted.
